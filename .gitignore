@@ -1,0 +1,11 @@
+.venv/
+.idea/
+madonna/
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.spec
+output/
+frontend/node_modules/
+frontend/dist/
