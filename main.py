@@ -34,8 +34,9 @@ from live_spectrogram import LiveSpectrogram
 class App:
     def __init__(self, root):
         self.root = root
-        self.root.title(APP_NAME + " — Fase 6")
-        self.root.geometry("980x720")
+        self.root.title(APP_NAME)
+        self.root.geometry("1040x820")
+        self.root.minsize(860, 680)
         self.root.configure(bg=COLORS["bg"])
 
         self.original_path = tk.StringVar()
@@ -67,95 +68,224 @@ class App:
             "Title.TLabel",
             background=COLORS["bg"],
             foreground=COLORS["gold"],
-            font=("Arial", 20, "bold")
+            font=("Segoe UI", 20, "bold")
         )
         style.configure(
             "TButton",
-            font=("Arial", 10, "bold"),
-            padding=8
+            font=("Segoe UI", 10, "bold"),
+            padding=(13, 9)
+        )
+        style.configure(
+            "Panel.TFrame",
+            background=COLORS["panel"],
+            padding=(18, 14)
+        )
+        style.configure(
+            "Eyebrow.TLabel",
+            background=COLORS["bg"],
+            foreground=COLORS["muted"],
+            font=("Segoe UI", 9, "bold")
+        )
+        style.configure(
+            "Subtitle.TLabel",
+            background=COLORS["bg"],
+            foreground=COLORS["muted"],
+            font=("Segoe UI", 10)
+        )
+        style.configure(
+            "PanelTitle.TLabel",
+            background=COLORS["panel"],
+            foreground=COLORS["text"],
+            font=("Segoe UI", 10, "bold")
+        )
+        style.configure(
+            "SectionTitle.TLabel",
+            background=COLORS["bg"],
+            foreground=COLORS["text"],
+            font=("Segoe UI", 10, "bold")
+        )
+        style.configure(
+            "Original.TLabel",
+            background=COLORS["panel"],
+            foreground=COLORS["blue"],
+            font=("Segoe UI", 10, "bold")
+        )
+        style.configure(
+            "Imitator.TLabel",
+            background=COLORS["panel"],
+            foreground=COLORS["red"],
+            font=("Segoe UI", 10, "bold")
+        )
+        style.configure(
+            "Output.TLabel",
+            background=COLORS["panel"],
+            foreground=COLORS["muted"],
+            font=("Segoe UI", 10, "bold")
+        )
+        style.configure(
+            "Primary.TButton",
+            background=COLORS["gold"],
+            foreground=COLORS["bg"],
+            font=("Segoe UI", 10, "bold"),
+            padding=(16, 10)
+        )
+        style.map(
+            "Primary.TButton",
+            background=[("active", "#e3c04a"), ("disabled", "#55514a")],
+            foreground=[("disabled", "#aaa69b")]
+        )
+        style.configure(
+            "Secondary.TButton",
+            background=COLORS["panel2"],
+            foreground=COLORS["text"],
+            font=("Segoe UI", 9, "bold"),
+            padding=(11, 9)
+        )
+        style.configure(
+            "Status.TLabel",
+            background=COLORS["bg"],
+            foreground=COLORS["muted"],
+            font=("Segoe UI", 9)
         )
 
     def _build_ui(self):
         self._style()
 
-        title = ttk.Label(
-            self.root,
-            text="COMPARADOR VOCAL PRO",
+        header = ttk.Frame(self.root)
+        header.pack(fill="x", padx=28, pady=(22, 16))
+
+        ttk.Label(
+            header,
+            text="ANÁLISIS VOCAL COMPARATIVO",
+            style="Eyebrow.TLabel"
+        ).pack(anchor="w")
+        ttk.Label(
+            header,
+            text="Compara dos voces. Entiende cada diferencia.",
             style="Title.TLabel"
-        )
-        title.pack(pady=(18, 2))
+        ).pack(anchor="w", pady=(5, 3))
+        ttk.Label(
+            header,
+            text="Carga la grabación original y la interpretación que quieres comparar.",
+            style="Subtitle.TLabel"
+        ).pack(anchor="w")
 
-        subtitle = ttk.Label(
-            self.root,
-            text="Análisis vocal + visualización + modo presentación",
-        )
-        subtitle.pack(pady=(0, 15))
+        top = ttk.Frame(self.root, style="Panel.TFrame")
+        top.pack(fill="x", padx=28, pady=(0, 15))
 
-        top = ttk.Frame(self.root)
-        top.pack(fill="x", padx=25)
+        ttk.Label(
+            top,
+            text="1. Selecciona tus grabaciones",
+            style="PanelTitle.TLabel"
+        ).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 9))
 
-        self._file_row(top, 0, "Original", self.original_path, self.select_original)
-        self._file_row(top, 1, "Imitador", self.imitator_path, self.select_imitator)
-        self._file_row(top, 2, "Salida", self.output_path, self.select_output)
+        self._file_row(top, 1, "01  ORIGINAL", self.original_path, self.select_original)
+        self._file_row(top, 2, "02  A COMPARAR", self.imitator_path, self.select_imitator)
+        self._file_row(top, 3, "CARPETA DE RESULTADOS", self.output_path, self.select_output)
+
+        ttk.Label(
+            top,
+            text="Audio o video · MP3, WAV, FLAC, M4A, OGG, MP4, MOV, MKV, WEBM · hasta 2 minutos",
+            style="Status.TLabel"
+        ).grid(row=4, column=1, columnspan=2, sticky="w", padx=8, pady=(7, 0))
 
         actions = ttk.Frame(self.root)
-        actions.pack(pady=15)
+        actions.pack(fill="x", padx=28, pady=(0, 10))
 
         ttk.Button(
-            actions, text="▶ ANALIZAR",
+            actions,
+            text="Analizar comparación",
+            style="Primary.TButton",
             command=self.run_analysis
-        ).pack(side="left", padx=5)
+        ).pack(side="left", padx=(0, 8))
 
         ttk.Button(
-            actions, text="▶ ESPECTROGRAMA EN VIVO",
+            actions,
+            text="Espectrograma en vivo",
+            style="Secondary.TButton",
             command=self.live_spectrogram
-        ).pack(side="left", padx=5)
+        ).pack(side="left", padx=4)
 
         ttk.Button(
-            actions, text="ABRIR SALIDA",
+            actions,
+            text="Abrir resultados",
+            style="Secondary.TButton",
             command=self.open_output
-        ).pack(side="left", padx=5)
+        ).pack(side="left", padx=4)
 
         self.progress = ttk.Progressbar(
-            self.root, mode="indeterminate", length=500
+            self.root, mode="indeterminate", length=320
         )
-        self.progress.pack(pady=(0, 10))
+        self.progress.pack(anchor="w", padx=28, pady=(0, 4))
 
-        self.status = ttk.Label(self.root, text="Listo.")
-        self.status.pack()
+        self.status = ttk.Label(
+            self.root,
+            text="Listo para analizar. Selecciona un archivo en cada espacio.",
+            style="Status.TLabel"
+        )
+        self.status.pack(anchor="w", padx=28, pady=(0, 10))
 
-        body = ttk.Frame(self.root)
-        body.pack(fill="both", expand=True, padx=25, pady=15)
+        results_header = ttk.Frame(self.root)
+        results_header.pack(fill="x", padx=28, pady=(0, 6))
+        ttk.Label(
+            results_header,
+            text="2. Resumen del análisis",
+            style="SectionTitle.TLabel"
+        ).pack(anchor="w")
+        ttk.Label(
+            results_header,
+            text="Al terminar, encontrarás aquí las métricas y conclusiones principales.",
+            style="Subtitle.TLabel"
+        ).pack(anchor="w", pady=(3, 0))
+
+        body = ttk.Frame(self.root, style="Panel.TFrame")
+        body.pack(fill="both", expand=True, padx=28, pady=(0, 22))
 
         self.text = tk.Text(
             body,
-            bg=COLORS["panel"],
+            bg=COLORS["panel2"],
             fg=COLORS["text"],
             insertbackground=COLORS["text"],
-            font=("Consolas", 11),
+            font=("Segoe UI", 10),
             relief="flat",
-            padx=15,
-            pady=15,
-            wrap="word"
+            padx=16,
+            pady=14,
+            wrap="word",
+            spacing1=2,
+            spacing3=3
         )
-        self.text.pack(fill="both", expand=True)
+        scrollbar = ttk.Scrollbar(body, orient="vertical", command=self.text.yview)
+        self.text.configure(yscrollcommand=scrollbar.set)
+        self.text.grid(row=0, column=0, sticky="nsew")
+        scrollbar.grid(row=0, column=1, sticky="ns", padx=(8, 0))
+        body.columnconfigure(0, weight=1)
+        body.rowconfigure(0, weight=1)
 
         self.text.insert(
             "1.0",
-            "Selecciona el audio original y el del imitador.\n\n"
-            "También puedes seleccionar MP4/MOV/MKV/WEBM: el programa "
-            "extrae únicamente el audio para analizarlo.\n"
+            "Tu informe aparecerá aquí.\n\n"
+            "El análisis compara cuatro aspectos: melodía, estabilidad, rango vocal "
+            "y balance de timbre. Los porcentajes son indicadores técnicos entre "
+            "estas dos grabaciones; no identifican a una persona ni sustituyen "
+            "una evaluación profesional."
         )
 
     def _file_row(self, parent, row, label, variable, command):
-        ttk.Label(parent, text=label, width=10).grid(
+        label_style = (
+            "Original.TLabel" if row == 1 else
+            "Imitator.TLabel" if row == 2 else
+            "Output.TLabel"
+        )
+        ttk.Label(parent, text=label, width=22, style=label_style).grid(
             row=row, column=0, sticky="w", pady=6
         )
-        ttk.Entry(
-            parent, textvariable=variable
-        ).grid(row=row, column=1, sticky="ew", padx=8)
+        ttk.Entry(parent, textvariable=variable).grid(
+            row=row, column=1, sticky="ew", padx=8
+        )
         ttk.Button(
-            parent, text="Seleccionar", command=command
+            parent, text="Elegir archivo" if row < 3 else "Elegir carpeta",
+            style="Secondary.TButton",
+            command=command
         ).grid(row=row, column=2)
         parent.columnconfigure(1, weight=1)
 
