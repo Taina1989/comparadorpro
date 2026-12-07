@@ -78,7 +78,8 @@ uvicorn server:app --host 0.0.0.0 --port $PORT
 El servidor también acepta `HOST` (por defecto `127.0.0.1`), `PORT` (por defecto
 `8000`), `RELOAD=true` para desarrollo y `MAX_UPLOAD_BYTES` (por defecto 100 MiB
 por archivo). El audio subido se elimina después de cargarlo para análisis;
-los resultados gráficos y exportaciones se conservan en `output/web`.
+los resultados gráficos y exportaciones se guardan en `output/web` y caducan
+tras 24 horas (`JOB_RETENTION_SECONDS`).
 
 ### Desplegar la web con Docker
 
@@ -90,6 +91,15 @@ docker run --rm -p 8000:8000 comparador-vocal-pro
 La imagen instala FFmpeg para Linux y construye el frontend junto con la API.
 El directorio `output/` del contenedor es temporal, salvo que el hosting monte
 un volumen persistente.
+
+### Desplegar en Render
+
+El archivo `render.yaml` configura un servicio web Docker en el plan gratuito,
+con comprobación de salud y despliegue automático. En Render, crea un **Blueprint**
+y conecta este repositorio; Render leerá el archivo y mostrará el servicio antes
+de desplegarlo. En el plan gratuito los resultados locales pueden perderse al
+reiniciar el contenedor. Los análisis caducan a las 24 horas; configura
+`JOB_RETENTION_SECONDS` para cambiar ese plazo.
 
 ## Ejecutar la aplicación de escritorio
 

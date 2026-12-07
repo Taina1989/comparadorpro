@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: comparador-vocal-pro
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: MAX_UPLOAD_BYTES
+        value: "104857600"
+      - key: JOB_RETENTION_SECONDS
+        value: "86400"

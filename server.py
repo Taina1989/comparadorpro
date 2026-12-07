@@ -1,5 +1,6 @@
 import os
 import shutil
+import time
 import uuid
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,7 @@ ALLOWED_SUFFIXES = {
 WEB_OUTPUT_DIR = OUTPUT_DIR / "web"
 FRONTEND_DIST = Path(__file__).resolve().parent / "frontend" / "dist"
 MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_BYTES", str(100 * 1024 * 1024)))
+JOB_RETENTION_SECONDS = int(os.environ.get("JOB_RETENTION_SECONDS", "86400"))
 
 app = FastAPI(title="Comparador Vocal PRO API")
 
@@ -57,6 +59,25 @@ def _save_upload(upload: UploadFile, dest_dir: Path, prefix: str) -> Path:
         dest.unlink(missing_ok=True)
         raise
     return dest
+
+
+def _cleanup_expired_jobs() -> None:
+    if not WEB_OUTPUT_DIR.is_dir():
+        return
+
+    cutoff = time.time() - JOB_RETENTION_SECONDS
+    for job_dir in WEB_OUTPUT_DIR.iterdir():
+        if not job_dir.is_dir():
+            continue
+        try:
+            expired = job_dir.stat().st_mtime < cutoff
+        except FileNotFoundError:
+            continue
+        if expired:
+            try:
+                shutil.rmtree(job_dir)
+            except FileNotFoundError:
+                continue
 
 
 def _downsample(values: Any, max_points: int = 400) -> list[float | None]:
@@ -103,6 +124,7 @@ def analyze(
     original: UploadFile = File(...),
     imitator: UploadFile = File(...),
 ) -> dict[str, Any]:
+    _cleanup_expired_jobs()
     job_id = uuid.uuid4().hex
     job_dir = WEB_OUTPUT_DIR / job_id
     job_dir.mkdir(parents=True, exist_ok=True)
@@ -167,6 +189,13 @@ def get_job_file(job_id: str, filename: str) -> FileResponse:
     path = (WEB_OUTPUT_DIR / job_id / filename).resolve()
     if not str(path).startswith(str(WEB_OUTPUT_DIR.resolve())) or not path.is_file():
         raise HTTPException(status_code=404, detail="Archivo no encontrado.")
+
+    try:
+        expired = path.parent.stat().st_mtime < time.time() - JOB_RETENTION_SECONDS
+    except FileNotFoundError:
+        expired = True
+    if expired:
+        raise HTTPException(status_code=404, detail="El análisis ha caducado.")
 
     return FileResponse(path)
 
