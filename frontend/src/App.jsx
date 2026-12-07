@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
+const JOB_POLL_INTERVAL_MS = 3000;
+const JOB_TIMEOUT_MS = 10 * 60 * 1000;
 const ACCEPTED_EXTENSIONS = new Set([
   "mp3", "wav", "flac", "m4a", "ogg",
 ]);
@@ -44,6 +46,27 @@ function formatBytes(bytes) {
   return bytes >= 1024 * 1024
     ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+async function readJsonResponse(response) {
+  const body = await response.text();
+  if (!body) return {};
+
+  try {
+    return JSON.parse(body);
+  } catch {
+    return {};
+  }
+}
+
+function responseErrorMessage(response, data) {
+  if (response.status === 413) {
+    return "Uno de los archivos supera el límite permitido de 100 MB.";
+  }
+  if ([502, 503, 504].includes(response.status)) {
+    return "El servidor de análisis no respondió. Puede estar ocupado o reiniciándose; espera un momento e inténtalo otra vez.";
+  }
+  return data.detail || "No se pudo completar el análisis. Inténtalo otra vez.";
 }
 
 function FileCard({ id, number, title, description, tone, file, onSelect, disabled }) {
@@ -217,22 +240,39 @@ export default function App() {
 
     try {
       const response = await fetch("/api/analyze", { method: "POST", body });
-      const responseText = await response.text();
-      let data;
-      try {
-        data = responseText ? JSON.parse(responseText) : {};
-      } catch {
-        data = { detail: responseText };
-      }
+      const data = await readJsonResponse(response);
 
       if (!response.ok) {
-        throw new Error(
-          response.status === 413
-            ? "Uno de los archivos supera el límite permitido de 100 MB."
-            : data.detail || "No se pudo completar el análisis. Inténtalo otra vez."
-        );
+        throw new Error(responseErrorMessage(response, data));
       }
-      setResult(data);
+      if (!data.job_id) {
+        throw new Error("El servidor no pudo iniciar el análisis. Inténtalo otra vez.");
+      }
+
+      const deadline = Date.now() + JOB_TIMEOUT_MS;
+      while (Date.now() < deadline) {
+        await new Promise((resolve) => window.setTimeout(resolve, JOB_POLL_INTERVAL_MS));
+        const statusResponse = await fetch(
+          `/api/jobs/${encodeURIComponent(data.job_id)}`,
+          { cache: "no-store" }
+        );
+        const statusData = await readJsonResponse(statusResponse);
+
+        if (!statusResponse.ok) {
+          throw new Error(responseErrorMessage(statusResponse, statusData));
+        }
+        if (statusData.status === "completed" && statusData.result) {
+          setResult(statusData.result);
+          return;
+        }
+        if (statusData.status === "failed") {
+          throw new Error(statusData.detail || "No se pudo completar el análisis. Revisa los audios e inténtalo otra vez.");
+        }
+        if (statusData.status !== "processing") {
+          throw new Error("Se perdió el estado del análisis. Inténtalo otra vez.");
+        }
+      }
+      throw new Error("El análisis está tardando más de lo esperado. Espera un momento e inténtalo otra vez.");
     } catch (requestError) {
       setError(
         requestError.message ||

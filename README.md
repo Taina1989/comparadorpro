@@ -69,6 +69,10 @@ Abre <http://127.0.0.1:8000>. El servidor entrega la interfaz compilada desde
 backend con `python server.py` y, en otra terminal, `cd frontend && npm run dev`;
 Vite redirigirá `/api` al backend.
 
+El análisis se procesa en segundo plano para evitar que las solicitudes largas
+venzan en el proxy del hosting. La web consulta el estado del trabajo hasta que
+el informe está listo.
+
 En un servicio de hosting, construye primero el frontend y luego inicia el
 backend con:
 

@@ -1,8 +1,11 @@
+import logging
 import os
 import shutil
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import BoundedSemaphore, Lock
 from typing import Any
 
 import matplotlib
@@ -24,8 +27,18 @@ WEB_OUTPUT_DIR = OUTPUT_DIR / "web"
 FRONTEND_DIST = Path(__file__).resolve().parent / "frontend" / "dist"
 MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_BYTES", str(100 * 1024 * 1024)))
 JOB_RETENTION_SECONDS = int(os.environ.get("JOB_RETENTION_SECONDS", "86400"))
+MAX_PARALLEL_ANALYSES = 1
+MAX_QUEUED_ANALYSES = 1
 
 app = FastAPI(title="Comparador Vocal PRO API")
+logger = logging.getLogger(__name__)
+_ANALYSIS_EXECUTOR = ThreadPoolExecutor(
+    max_workers=MAX_PARALLEL_ANALYSES,
+    thread_name_prefix="vocal-analysis",
+)
+_JOB_SLOTS = BoundedSemaphore(MAX_PARALLEL_ANALYSES + MAX_QUEUED_ANALYSES)
+_JOB_STATES: dict[str, dict[str, Any]] = {}
+_JOB_STATES_LOCK = Lock()
 
 
 def _save_upload(upload: UploadFile, dest_dir: Path, prefix: str) -> Path:
@@ -59,22 +72,35 @@ def _save_upload(upload: UploadFile, dest_dir: Path, prefix: str) -> Path:
 
 
 def _cleanup_expired_jobs() -> None:
-    if not WEB_OUTPUT_DIR.is_dir():
-        return
-
     cutoff = time.time() - JOB_RETENTION_SECONDS
-    for job_dir in WEB_OUTPUT_DIR.iterdir():
-        if not job_dir.is_dir():
-            continue
-        try:
-            expired = job_dir.stat().st_mtime < cutoff
-        except FileNotFoundError:
-            continue
-        if expired:
+    if WEB_OUTPUT_DIR.is_dir():
+        for job_dir in WEB_OUTPUT_DIR.iterdir():
+            if not job_dir.is_dir():
+                continue
+            with _JOB_STATES_LOCK:
+                if _JOB_STATES.get(job_dir.name, {}).get("status") == "processing":
+                    continue
             try:
-                shutil.rmtree(job_dir)
+                expired = job_dir.stat().st_mtime < cutoff
             except FileNotFoundError:
                 continue
+            if expired:
+                try:
+                    shutil.rmtree(job_dir)
+                except FileNotFoundError:
+                    continue
+                with _JOB_STATES_LOCK:
+                    _JOB_STATES.pop(job_dir.name, None)
+
+    with _JOB_STATES_LOCK:
+        expired_states = [
+            job_id
+            for job_id, state in _JOB_STATES.items()
+            if state.get("status") != "processing"
+            and state.get("created_at", cutoff) < cutoff
+        ]
+        for job_id in expired_states:
+            _JOB_STATES.pop(job_id, None)
 
 
 def _downsample(values: Any, max_points: int = 400) -> list[float | None]:
@@ -111,44 +137,7 @@ def _image_map(job_id: str) -> dict[str, str]:
     }
 
 
-@app.get("/api/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
-
-
-@app.post("/api/analyze")
-def analyze(
-    original: UploadFile = File(...),
-    imitator: UploadFile = File(...),
-) -> dict[str, Any]:
-    _cleanup_expired_jobs()
-    job_id = uuid.uuid4().hex
-    job_dir = WEB_OUTPUT_DIR / job_id
-    job_dir.mkdir(parents=True, exist_ok=True)
-
-    try:
-        original_path = _save_upload(original, job_dir, "original")
-        imitator_path = _save_upload(imitator, job_dir, "imitator")
-        y_o, sr = load_audio(str(original_path))
-        y_i, _ = load_audio(str(imitator_path))
-        original_path.unlink(missing_ok=True)
-        imitator_path.unlink(missing_ok=True)
-
-        results = analyze_pair(y_o, y_i, sr)
-        results["audio_original"] = y_o
-        results["audio_imitador"] = y_i
-        results["sr"] = sr
-
-        export_all(results, job_dir)
-        export_text(results, job_dir)
-        export_json(results, job_dir)
-    except HTTPException:
-        shutil.rmtree(job_dir, ignore_errors=True)
-        raise
-    except Exception as exc:
-        shutil.rmtree(job_dir, ignore_errors=True)
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-
+def _analysis_response(job_id: str, results: dict[str, Any]) -> dict[str, Any]:
     comparison = results["comparison"]
     timbre = comparison["timbre"]
 
@@ -176,6 +165,114 @@ def analyze(
         },
         "images": _image_map(job_id),
     }
+
+
+def _run_analysis_job(
+    job_id: str,
+    original_path: Path,
+    imitator_path: Path,
+    job_dir: Path,
+) -> None:
+    try:
+        y_o, sr = load_audio(str(original_path))
+        y_i, _ = load_audio(str(imitator_path))
+        original_path.unlink(missing_ok=True)
+        imitator_path.unlink(missing_ok=True)
+
+        results = analyze_pair(y_o, y_i, sr)
+        results["audio_original"] = y_o
+        results["audio_imitador"] = y_i
+        results["sr"] = sr
+
+        export_all(results, job_dir)
+        export_text(results, job_dir)
+        export_json(results, job_dir)
+        result = _analysis_response(job_id, results)
+    except Exception as exc:
+        logger.exception("Analysis job %s failed", job_id)
+        try:
+            shutil.rmtree(job_dir)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            logger.exception("Could not remove failed analysis files for job %s", job_id)
+        with _JOB_STATES_LOCK:
+            _JOB_STATES[job_id] = {
+                "status": "failed",
+                "detail": str(exc) or "No se pudo completar el análisis.",
+                "created_at": time.time(),
+            }
+    else:
+        with _JOB_STATES_LOCK:
+            _JOB_STATES[job_id] = {
+                "status": "completed",
+                "result": result,
+                "created_at": time.time(),
+            }
+    finally:
+        _JOB_SLOTS.release()
+
+
+@app.get("/api/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.post("/api/analyze", status_code=202)
+def analyze(
+    original: UploadFile = File(...),
+    imitator: UploadFile = File(...),
+) -> dict[str, Any]:
+    if not _JOB_SLOTS.acquire(blocking=False):
+        raise HTTPException(
+            status_code=503,
+            detail="El servicio está ocupado analizando otros archivos. Inténtalo en un momento.",
+        )
+
+    job_id = uuid.uuid4().hex
+    job_dir = WEB_OUTPUT_DIR / job_id
+
+    try:
+        _cleanup_expired_jobs()
+        job_dir.mkdir(parents=True, exist_ok=True)
+        original_path = _save_upload(original, job_dir, "original")
+        imitator_path = _save_upload(imitator, job_dir, "imitator")
+        with _JOB_STATES_LOCK:
+            _JOB_STATES[job_id] = {
+                "status": "processing",
+                "created_at": time.time(),
+            }
+        _ANALYSIS_EXECUTOR.submit(
+            _run_analysis_job,
+            job_id,
+            original_path,
+            imitator_path,
+            job_dir,
+        )
+    except HTTPException:
+        shutil.rmtree(job_dir, ignore_errors=True)
+        with _JOB_STATES_LOCK:
+            _JOB_STATES.pop(job_id, None)
+        _JOB_SLOTS.release()
+        raise
+    except Exception as exc:
+        shutil.rmtree(job_dir, ignore_errors=True)
+        with _JOB_STATES_LOCK:
+            _JOB_STATES.pop(job_id, None)
+        _JOB_SLOTS.release()
+        logger.exception("Could not queue analysis job %s", job_id)
+        raise HTTPException(status_code=500, detail="No se pudieron preparar los archivos.") from exc
+
+    return {"job_id": job_id, "status": "processing"}
+
+
+@app.get("/api/jobs/{job_id}")
+def get_job_status(job_id: str) -> dict[str, Any]:
+    with _JOB_STATES_LOCK:
+        state = _JOB_STATES.get(job_id)
+        if state is None:
+            raise HTTPException(status_code=404, detail="El análisis no existe o ha caducado.")
+        return {key: value for key, value in state.items() if key != "created_at"}
 
 
 @app.get("/api/jobs/{job_id}/{filename}")
