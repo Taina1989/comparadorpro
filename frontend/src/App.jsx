@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
+const MAX_WEB_SECONDS = 20;
 const JOB_POLL_INTERVAL_MS = 3000;
 const JOB_TIMEOUT_MS = 10 * 60 * 1000;
+const DESKTOP_DOWNLOAD_URL =
+  "https://github.com/Taina1989/comparadorpro/releases/latest";
 const ACCEPTED_EXTENSIONS = new Set([
   "mp3", "wav", "flac", "m4a", "ogg",
 ]);
@@ -344,6 +347,24 @@ export default function App() {
             </p>
           </aside>
 
+          <aside className="duration-guidance" aria-label="Límite de duración web">
+            <div>
+              <span className="section-kicker">ANÁLISIS WEB</span>
+              <p>
+                Se analizarán como máximo los primeros {MAX_WEB_SECONDS} s de cada audio.
+                Los archivos más largos se recortan automáticamente; para analizar
+                grabaciones completas, recomendamos la aplicación de escritorio.
+              </p>
+            </div>
+            <a
+              href={DESKTOP_DOWNLOAD_URL}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Descargar EXE
+            </a>
+          </aside>
+
           <div className="upload-grid">
             <FileCard
               id="original-file"
@@ -372,7 +393,7 @@ export default function App() {
               {loading ? (
                 <><span className="spinner" /> Analizando ambas grabaciones… puede tardar un momento.</>
               ) : (
-                <>Se analizarán hasta los primeros 2 minutos de cada archivo.</>
+                <>Se analizarán hasta los primeros {MAX_WEB_SECONDS} s de cada archivo.</>
               )}
             </div>
             <button

@@ -14,16 +14,17 @@ def freq_to_note(freq):
     return f"{NOTE_NAMES[midi % 12]}{midi // 12 - 1}"
 
 
-def extract_pitch(y, sr=SR):
+def extract_pitch(y, sr=SR, hop_length=HOP_LENGTH, resolution=0.1):
     f0, voiced_flag, voiced_prob = librosa.pyin(
         y,
         fmin=librosa.note_to_hz("C2"),
         fmax=librosa.note_to_hz("C7"),
         sr=sr,
         frame_length=N_FFT * 2,
-        hop_length=HOP_LENGTH
+        hop_length=hop_length,
+        resolution=resolution,
     )
-    times = librosa.times_like(f0, sr=sr, hop_length=HOP_LENGTH)
+    times = librosa.times_like(f0, sr=sr, hop_length=hop_length)
 
     f0 = np.asarray(f0, dtype=float)
     voiced_prob = np.asarray(voiced_prob, dtype=float)
@@ -82,17 +83,18 @@ def mfcc_features(y, sr=SR):
     return mfcc
 
 
-def stability_score(f0):
+def stability_score(f0, hop_length=HOP_LENGTH):
     v = _safe_voiced(f0)
     if len(v) < 5:
         return 0.0
     cents = 1200 * np.log2(v[1:] / v[:-1])
+    cents *= HOP_LENGTH / hop_length
     mad = np.median(np.abs(cents - np.median(cents)))
     # Relative, bounded score. It is not a clinical/acoustic truth.
     return float(np.clip(1.0 - mad / 120.0, 0.0, 1.0))
 
 
-def vibrato_strength(f0):
+def vibrato_strength(f0, hop_length=HOP_LENGTH):
     valid = np.isfinite(f0) & (f0 > 0)
     x = f0.copy()
     if valid.sum() < 15:
@@ -101,7 +103,10 @@ def vibrato_strength(f0):
     idx = np.arange(len(x))
     x[~valid] = np.interp(idx[~valid], idx[valid], x[valid])
 
-    win = min(101, len(x) if len(x) % 2 else len(x) - 1)
+    target_window = round(101 * HOP_LENGTH / hop_length)
+    if target_window % 2 == 0:
+        target_window += 1
+    win = min(target_window, len(x) if len(x) % 2 else len(x) - 1)
     if win < 7:
         return 0.0
 
@@ -170,9 +175,21 @@ def compare_melody(f0_1, f0_2):
     return float(np.clip((corr + 1) / 2, 0, 1))
 
 
-def analyze_pair(y_o, y_i, sr=SR):
-    t_o, f0_o, vp_o = extract_pitch(y_o, sr)
-    t_i, f0_i, vp_i = extract_pitch(y_i, sr)
+def analyze_pair(
+    y_o,
+    y_i,
+    sr=SR,
+    *,
+    pitch_hop_length=HOP_LENGTH,
+    pitch_resolution=0.1,
+):
+    """Compare two recordings with configurable pitch-analysis resolution."""
+    t_o, f0_o, vp_o = extract_pitch(
+        y_o, sr, hop_length=pitch_hop_length, resolution=pitch_resolution
+    )
+    t_i, f0_i, vp_i = extract_pitch(
+        y_i, sr, hop_length=pitch_hop_length, resolution=pitch_resolution
+    )
 
     # --- INICIO DE CORRECCIÓN ---
     # Igualar el tamaño de los arrays recortándolos a la longitud mínima
@@ -196,23 +213,28 @@ def analyze_pair(y_o, y_i, sr=SR):
             "f0": f0_o,
             "voiced_prob": vp_o,
             **mo,
-            "stability": stability_score(f0_o),
-            "vibrato": vibrato_strength(f0_o),
+            "stability": stability_score(f0_o, pitch_hop_length),
+            "vibrato": vibrato_strength(f0_o, pitch_hop_length),
         },
         "imitator": {
             "times": t_i,
             "f0": f0_i,
             "voiced_prob": vp_i,
             **mi,
-            "stability": stability_score(f0_i),
-            "vibrato": vibrato_strength(f0_i),
+            "stability": stability_score(f0_i, pitch_hop_length),
+            "vibrato": vibrato_strength(f0_i, pitch_hop_length),
         },
         "comparison": {
             "range_similarity": compare_ranges(mo, mi),
             "melody_similarity": compare_melody(f0_o, f0_i),
             "timbre": compare_timbre(y_o, y_i, sr),
             "stability_similarity": min(
-                stability_score(f0_o), stability_score(f0_i)
-            ) / max(stability_score(f0_o), stability_score(f0_i), 1e-9),
+                stability_score(f0_o, pitch_hop_length),
+                stability_score(f0_i, pitch_hop_length),
+            ) / max(
+                stability_score(f0_o, pitch_hop_length),
+                stability_score(f0_i, pitch_hop_length),
+                1e-9,
+            ),
         }
     }

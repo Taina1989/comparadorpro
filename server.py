@@ -18,7 +18,13 @@ from fastapi.staticfiles import StaticFiles
 
 from analyzer import analyze_pair
 from audio_utils import load_audio
-from config import OUTPUT_DIR, SUPPORTED_AUDIO_EXTENSIONS
+from config import (
+    OUTPUT_DIR,
+    SUPPORTED_AUDIO_EXTENSIONS,
+    WEB_MAX_SECONDS,
+    WEB_PITCH_HOP_LENGTH,
+    WEB_PITCH_RESOLUTION,
+)
 from presentation import build_summary, export_json, export_text
 from visualizer import export_all
 
@@ -174,12 +180,18 @@ def _run_analysis_job(
     job_dir: Path,
 ) -> None:
     try:
-        y_o, sr = load_audio(str(original_path))
-        y_i, _ = load_audio(str(imitator_path))
+        y_o, sr = load_audio(str(original_path), max_seconds=WEB_MAX_SECONDS)
+        y_i, _ = load_audio(str(imitator_path), max_seconds=WEB_MAX_SECONDS)
         original_path.unlink(missing_ok=True)
         imitator_path.unlink(missing_ok=True)
 
-        results = analyze_pair(y_o, y_i, sr)
+        results = analyze_pair(
+            y_o,
+            y_i,
+            sr,
+            pitch_hop_length=WEB_PITCH_HOP_LENGTH,
+            pitch_resolution=WEB_PITCH_RESOLUTION,
+        )
         results["audio_original"] = y_o
         results["audio_imitador"] = y_i
         results["sr"] = sr

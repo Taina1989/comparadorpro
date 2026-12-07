@@ -71,7 +71,9 @@ Vite redirigirá `/api` al backend.
 
 El análisis se procesa en segundo plano para evitar que las solicitudes largas
 venzan en el proxy del hosting. La web consulta el estado del trabajo hasta que
-el informe está listo.
+el informe está listo. En la web se analizan como máximo los primeros 20
+segundos de cada audio; para analizar grabaciones completas, se recomienda usar
+la aplicación de escritorio.
 
 En un servicio de hosting, construye primero el frontend y luego inicia el
 backend con:

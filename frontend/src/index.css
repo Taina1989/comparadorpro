@@ -667,6 +667,41 @@ label:focus-within {
   color: #354e7d;
 }
 
+.duration-guidance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 12px;
+  padding: 13px 15px;
+  border: 1px solid #e8dfc7;
+  border-radius: 10px;
+  background: #fffaf0;
+  color: #6d624a;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.duration-guidance .section-kicker {
+  color: #8d7442;
+}
+
+.duration-guidance p {
+  margin: 4px 0 0;
+}
+
+.duration-guidance a {
+  flex: 0 0 auto;
+  color: #334e83;
+  font-size: 10px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.duration-guidance a:hover {
+  text-decoration: underline;
+}
+
 .results-section {
   padding-top: 58px;
   scroll-margin-top: 24px;
@@ -1105,6 +1140,11 @@ label:focus-within {
   .analysis-actions {
     align-items: stretch;
     flex-direction: column-reverse;
+  }
+
+  .duration-guidance {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .primary-button {

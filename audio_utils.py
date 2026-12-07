@@ -6,7 +6,7 @@ import numpy as np
 from config import MAX_SECONDS, SR, SUPPORTED_AUDIO_EXTENSIONS
 
 
-def load_audio(path: str):
+def load_audio(path: str, max_seconds: int = MAX_SECONDS):
     if Path(path).suffix.lower() not in SUPPORTED_AUDIO_EXTENSIONS:
         raise ValueError("Formato no compatible. Solo se aceptan archivos de audio.")
 
@@ -14,7 +14,7 @@ def load_audio(path: str):
         path,
         sr=SR,
         mono=True,
-        duration=MAX_SECONDS
+        duration=max_seconds
     )
     y = np.asarray(y, dtype=np.float32)
     if y.size == 0:
