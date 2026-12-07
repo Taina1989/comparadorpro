@@ -15,14 +15,11 @@ from fastapi.staticfiles import StaticFiles
 
 from analyzer import analyze_pair
 from audio_utils import load_audio
-from config import OUTPUT_DIR
+from config import OUTPUT_DIR, SUPPORTED_AUDIO_EXTENSIONS
 from presentation import build_summary, export_json, export_text
 from visualizer import export_all
 
-ALLOWED_SUFFIXES = {
-    ".mp3", ".wav", ".flac", ".m4a", ".ogg",
-    ".mp4", ".mov", ".mkv", ".webm",
-}
+ALLOWED_SUFFIXES = SUPPORTED_AUDIO_EXTENSIONS
 WEB_OUTPUT_DIR = OUTPUT_DIR / "web"
 FRONTEND_DIST = Path(__file__).resolve().parent / "frontend" / "dist"
 MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_BYTES", str(100 * 1024 * 1024)))

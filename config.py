@@ -28,7 +28,7 @@ COLORS = {
     "grid": "#252c38",
 }
 
+SUPPORTED_AUDIO_EXTENSIONS = frozenset({".mp3", ".wav", ".flac", ".m4a", ".ogg"})
 SUPPORTED_AUDIO = [("Audio", "*.mp3 *.wav *.flac *.m4a *.ogg")]
-SUPPORTED_MEDIA = [("Audio/Video", "*.mp3 *.wav *.flac *.m4a *.ogg *.mp4 *.mov *.mkv *.webm")]
 
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)

@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
 const ACCEPTED_EXTENSIONS = new Set([
-  "mp3", "wav", "flac", "m4a", "ogg", "mp4", "mov", "mkv", "webm",
+  "mp3", "wav", "flac", "m4a", "ogg",
 ]);
 const ACCEPT_ATTRIBUTE =
-  ".mp3,.wav,.flac,.m4a,.ogg,.mp4,.mov,.mkv,.webm,audio/*,video/*";
+  ".mp3,.wav,.flac,.m4a,.ogg";
 
 const IMAGE_ITEMS = [
   ["spectrogram_original", "Espectrograma original", "Frecuencias de la grabación original"],
@@ -46,15 +46,9 @@ function formatBytes(bytes) {
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-function isVideo(file) {
-  return file.type.startsWith("video/") ||
-    /\.(mp4|mov|mkv|webm)$/i.test(file.name);
-}
-
 function FileCard({ id, number, title, description, tone, file, onSelect, disabled }) {
   const [dragging, setDragging] = useState(false);
   const previewUrl = useObjectUrl(file);
-  const video = file ? isVideo(file) : false;
 
   function acceptFile(nextFile) {
     setDragging(false);
@@ -106,13 +100,13 @@ function FileCard({ id, number, title, description, tone, file, onSelect, disabl
         <span className="drop-title">
           {file ? "Cambiar archivo" : "Elige un archivo o arrástralo aquí"}
         </span>
-        <span className="drop-hint">Audio o video · máximo 100 MB</span>
+        <span className="drop-hint">Solo audio · máximo 100 MB</span>
       </label>
 
       {file && (
         <div className="selected-media">
           <div className="selected-file">
-            <span className="file-type-icon" aria-hidden="true">{video ? "VID" : "AUD"}</span>
+            <span className="file-type-icon" aria-hidden="true">AUD</span>
             <span className="file-details">
               <span className="file-name" title={file.name}>{file.name}</span>
               <span className="file-size">{formatBytes(file.size)}</span>
@@ -128,9 +122,7 @@ function FileCard({ id, number, title, description, tone, file, onSelect, disabl
             </button>
           </div>
           {previewUrl && (
-            video
-              ? <video className="media-preview" src={previewUrl} controls preload="metadata" />
-              : <audio className="media-preview" src={previewUrl} controls preload="metadata" />
+            <audio className="media-preview" src={previewUrl} controls preload="metadata" />
           )}
         </div>
       )}
@@ -199,7 +191,7 @@ export default function App() {
 
     const extension = file.name.split(".").pop()?.toLowerCase();
     if (!extension || !ACCEPTED_EXTENSIONS.has(extension)) {
-      setError("Ese formato no es compatible. Elige un archivo de audio o video admitido.");
+      setError("Formato no compatible. Elige un archivo de audio admitido.");
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
@@ -275,9 +267,9 @@ export default function App() {
               claros de melodía, rango, estabilidad y timbre.
             </p>
             <div className="hero-tags">
-              <span>Audio y video</span>
+              <span>Solo audio</span>
               <span>Informe visual</span>
-              <span>Sin instalar nada</span>
+              <span>Recomendado: a capela</span>
             </div>
           </div>
           <div className="hero-art" aria-hidden="true">
@@ -352,6 +344,11 @@ export default function App() {
               <p>{error}</p>
             </div>
           )}
+
+          <p className="acapella-note">
+            <strong>Para reducir sesgos:</strong> ambas grabaciones deben ser a capela,
+            solo voz y sin acompañamiento instrumental ni efectos.
+          </p>
 
           <p className="privacy-note">
             Los archivos originales se eliminan durante el análisis. Los resultados

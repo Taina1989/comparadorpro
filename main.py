@@ -23,7 +23,7 @@ def configurar_ffmpeg():
 configurar_ffmpeg()
 # --- FIN DE LA CONFIGURACIÓN ---
 
-from config import APP_NAME, COLORS, OUTPUT_DIR, SUPPORTED_MEDIA
+from config import APP_NAME, COLORS, OUTPUT_DIR, SUPPORTED_AUDIO
 from audio_utils import load_audio
 from analyzer import analyze_pair
 from visualizer import export_all
@@ -97,6 +97,12 @@ class App:
             background=COLORS["panel"],
             foreground=COLORS["text"],
             font=("Segoe UI", 10, "bold")
+        )
+        style.configure(
+            "PanelNote.TLabel",
+            background=COLORS["panel"],
+            foreground=COLORS["muted"],
+            font=("Segoe UI", 9)
         )
         style.configure(
             "SectionTitle.TLabel",
@@ -185,9 +191,14 @@ class App:
 
         ttk.Label(
             top,
-            text="Audio o video · MP3, WAV, FLAC, M4A, OGG, MP4, MOV, MKV, WEBM · hasta 2 minutos",
-            style="Status.TLabel"
+            text="Solo audio · MP3, WAV, FLAC, M4A u OGG · hasta 2 minutos",
+            style="PanelNote.TLabel"
         ).grid(row=4, column=1, columnspan=2, sticky="w", padx=8, pady=(7, 0))
+        ttk.Label(
+            top,
+            text="Para reducir sesgos: ambas grabaciones deben ser a capela, solo voz y sin acompañamiento instrumental ni efectos.",
+            style="PanelNote.TLabel"
+        ).grid(row=5, column=1, columnspan=2, sticky="w", padx=8, pady=(4, 0))
 
         actions = ttk.Frame(self.root)
         actions.pack(fill="x", padx=28, pady=(0, 10))
@@ -292,7 +303,7 @@ class App:
     def select_original(self):
         p = filedialog.askopenfilename(
             title="Seleccionar original",
-            filetypes=SUPPORTED_MEDIA
+            filetypes=SUPPORTED_AUDIO
         )
         if p:
             self.original_path.set(p)
@@ -300,7 +311,7 @@ class App:
     def select_imitator(self):
         p = filedialog.askopenfilename(
             title="Seleccionar imitador",
-            filetypes=SUPPORTED_MEDIA
+            filetypes=SUPPORTED_AUDIO
         )
         if p:
             self.imitator_path.set(p)

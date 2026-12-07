@@ -6,7 +6,8 @@ Proyecto reconstruido desde cero para el análisis de voces como contenido para 
 
 - Compara audio original vs imitador.
 - Acepta MP3, WAV, FLAC, M4A, OGG.
-- Puede recibir MP4/MOV/MKV/WEBM y extraer **solo el audio** mediante FFmpeg.
+- Solo acepta archivos de audio; no admite archivos de video.
+- Para reducir sesgos, usa ambas grabaciones a capela: solo voz, sin acompañamiento instrumental ni efectos.
 - Detecta pitch/F0 mediante `librosa.pyin`.
 - Calcula rango vocal en semitonos y octavas.
 - Muestra nota mínima y máxima.
@@ -115,9 +116,8 @@ python -m pip install -r requirements-build.txt
 ```
 
 El archivo resultante será `dist/ComparadorVocalPRO.exe`. Si `ffmpeg.exe` está
-junto al código al construir, se incluirá en el ejecutable. Si no, el análisis
-de audio sigue disponible y para videos se requiere instalar FFmpeg y añadirlo
-a `PATH`. El ejecutable puede ser grande; publícalo como archivo de un GitHub
+junto al código al construir, se incluirá en el ejecutable. El ejecutable puede
+ser grande; publícalo como archivo de un GitHub
 Release, no dentro del código fuente. El workflow
 `.github/workflows/release-desktop.yml` lo construye y crea el Release al subir
 un tag como `v1.0.0`:
