@@ -105,6 +105,23 @@ class App:
             font=("Segoe UI", 9)
         )
         style.configure(
+            "Guidance.TFrame",
+            background=COLORS["panel2"],
+            padding=(12, 10)
+        )
+        style.configure(
+            "GuidanceTitle.TLabel",
+            background=COLORS["panel2"],
+            foreground=COLORS["gold"],
+            font=("Segoe UI", 9, "bold")
+        )
+        style.configure(
+            "GuidanceText.TLabel",
+            background=COLORS["panel2"],
+            foreground=COLORS["text"],
+            font=("Segoe UI", 9)
+        )
+        style.configure(
             "SectionTitle.TLabel",
             background=COLORS["bg"],
             foreground=COLORS["text"],
@@ -185,20 +202,28 @@ class App:
             style="PanelTitle.TLabel"
         ).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 9))
 
-        self._file_row(top, 1, "01  ORIGINAL", self.original_path, self.select_original)
-        self._file_row(top, 2, "02  A COMPARAR", self.imitator_path, self.select_imitator)
-        self._file_row(top, 3, "CARPETA DE RESULTADOS", self.output_path, self.select_output)
+        guidance = ttk.Frame(top, style="Guidance.TFrame")
+        guidance.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(0, 9))
+        ttk.Label(
+            guidance,
+            text="RECOMENDACIÓN PARA REDUCIR SESGOS",
+            style="GuidanceTitle.TLabel"
+        ).pack(anchor="w")
+        ttk.Label(
+            guidance,
+            text="Graba ambas interpretaciones a capela: solo voz, sin acompañamiento instrumental ni efectos.",
+            style="GuidanceText.TLabel"
+        ).pack(anchor="w", pady=(4, 0))
+
+        self._file_row(top, 2, "01  ORIGINAL", self.original_path, self.select_original)
+        self._file_row(top, 3, "02  A COMPARAR", self.imitator_path, self.select_imitator)
+        self._file_row(top, 4, "CARPETA DE RESULTADOS", self.output_path, self.select_output)
 
         ttk.Label(
             top,
             text="Solo audio · MP3, WAV, FLAC, M4A u OGG · hasta 2 minutos",
             style="PanelNote.TLabel"
-        ).grid(row=4, column=1, columnspan=2, sticky="w", padx=8, pady=(7, 0))
-        ttk.Label(
-            top,
-            text="Para reducir sesgos: ambas grabaciones deben ser a capela, solo voz y sin acompañamiento instrumental ni efectos.",
-            style="PanelNote.TLabel"
-        ).grid(row=5, column=1, columnspan=2, sticky="w", padx=8, pady=(4, 0))
+        ).grid(row=5, column=1, columnspan=2, sticky="w", padx=8, pady=(7, 0))
 
         actions = ttk.Frame(self.root)
         actions.pack(fill="x", padx=28, pady=(0, 10))

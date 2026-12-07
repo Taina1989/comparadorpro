@@ -296,6 +296,14 @@ export default function App() {
             </div>
           </div>
 
+          <aside className="acapella-guidance" aria-label="Recomendación para la grabación">
+            <span className="section-kicker">RECOMENDACIÓN PARA REDUCIR SESGOS</span>
+            <p>
+              Graba ambas interpretaciones <strong>a capela</strong>: solo voz,
+              sin acompañamiento instrumental ni efectos.
+            </p>
+          </aside>
+
           <div className="upload-grid">
             <FileCard
               id="original-file"
@@ -344,11 +352,6 @@ export default function App() {
               <p>{error}</p>
             </div>
           )}
-
-          <p className="acapella-note">
-            <strong>Para reducir sesgos:</strong> ambas grabaciones deben ser a capela,
-            solo voz y sin acompañamiento instrumental ni efectos.
-          </p>
 
           <p className="privacy-note">
             Los archivos originales se eliminan durante el análisis. Los resultados

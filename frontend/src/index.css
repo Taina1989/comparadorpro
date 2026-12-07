@@ -644,9 +644,9 @@ label:focus-within {
   line-height: 1.5;
 }
 
-.acapella-note {
-  margin: 17px 0 0;
-  padding: 11px 13px;
+.acapella-guidance {
+  margin-top: 20px;
+  padding: 13px 15px;
   border: 1px solid #dfe7f3;
   border-radius: 10px;
   background: #f7f9fd;
@@ -655,7 +655,15 @@ label:focus-within {
   line-height: 1.55;
 }
 
-.acapella-note strong {
+.acapella-guidance .section-kicker {
+  color: #50658e;
+}
+
+.acapella-guidance p {
+  margin: 4px 0 0;
+}
+
+.acapella-guidance strong {
   color: #354e7d;
 }
 
